@@ -1,19 +1,23 @@
 import { userDto } from "../dto/user.dto.js";
+import mongoose from "mongoose";
 import { authModel } from "../model/index.js";
 
 export async function authUser(userId: string){
   return await authModel.findById(userId).select("name email")
 }
 
-export async function createUser({name,email,password,verificationToken,verificationTokenExpires
-}: userDto) {
-  return await authModel.create({
+export async function createUser(
+  {name,email,password,verificationToken,verificationTokenExpires}: userDto,
+  session: mongoose.ClientSession
+) {
+  const [user] = await authModel.create([{
     name,
     email,
     password,
     verificationToken,
     verificationTokenExpires
-  })
+  }], { session });
+  return user;
 }
 
 export async function logUser(email: string) {

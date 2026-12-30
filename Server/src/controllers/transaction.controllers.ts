@@ -2,9 +2,15 @@ import { Request, Response, NextFunction } from 'express';
 import { addTransaction, deleteTransaction, documents, editTransaction, filterTransactions, getAllTrans, getMonthExpense, getMonthIncome, getPrevMonthlyExpenseandIncome, getPrevMonthTransactions, getRecentTransactions, getTotalTransactions, getTransactionsById } from "../services/transaction.services.js";
 import { CATEGORY_COLORS } from '../constants/index.js';
 import { getUser } from '../services/auth.services.js';
+import mongoose from "mongoose"
+
 
 
 export async function addTransactionController(req:Request, res:Response, next:NextFunction){
+  const session = await mongoose.startSession();
+
+  session.startTransaction();
+
   try {
     const userId = req.user!.id
     const {type, amount, category, description, date= new Date(), created_date=new Date()} = req.body
@@ -19,9 +25,17 @@ export async function addTransactionController(req:Request, res:Response, next:N
       date,
       created_date}
     );
+    (await session).commitTransaction();
+    (await session).endSession();
+    
     res.status(201).json(transaction);
 
+
   } catch (error) {
+    (await session).abortTransaction();
+    (await session).endSession();
+    // await session.abortTransaction();
+    // session.endSession();
     next();
   }
 };

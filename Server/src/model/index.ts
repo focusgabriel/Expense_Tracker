@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv"
-import cors from "cors";
 import { ExpenseProps } from './transaction.js';
 import { UserProps } from './users.js';
 import { budget } from "./budget.js";

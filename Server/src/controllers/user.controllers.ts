@@ -8,6 +8,7 @@ import { AppError } from "../utils/AppError.js"
 import crypto from "crypto";
 import { sendVerificationEmail } from "../services/emailSender/verificationEmail.js"
 import { getRefreshToken, loginUser, registerUser } from "../services/auth.services.js"
+import mongoose from "mongoose"
 // import { sendEmail } from "../services/email.services.js"
 // const isProduction = process.env.NODE_ENV === "production";
 
@@ -23,7 +24,9 @@ export async function RegisterController (
   res:Response,
   next:NextFunction
 ) {
+  const session = await mongoose.startSession();
   try {
+    session.startTransaction();
     const {name, email, password} = req.body
 
     const salt = await bcrypt.genSalt(10);
@@ -47,21 +50,29 @@ export async function RegisterController (
       password: hashedPassword,
       verificationToken: hashedToken,
       verificationTokenExpires: expireToken
-    })
+    }, session)
+
+    await session.commitTransaction();
 
     const verificationUrl = `${process.env.CLIENT_URL}/verify-email/${verifiedToken}`;
 
-    await sendVerificationEmail(user.email, verificationUrl, user.name);
-    
-    return res.status(201).json(
+    await sendVerificationEmail(user!.email, verificationUrl, user!.name);
+
+    res.status(201).json(
       {
         success:true,
-        msg: "Registration successful. Please check your email to verify your account."}
-    );
-    
-
+        data: user
+      }
+      );
+      
+      
   } catch (error) {
+    if (session.inTransaction()) {
+      await session.abortTransaction();
+    }
     next(error)
+  } finally {
+    await session.endSession();
   }
 
 }

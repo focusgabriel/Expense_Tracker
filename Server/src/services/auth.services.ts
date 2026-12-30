@@ -1,6 +1,8 @@
 import { userDto } from "../dto/user.dto.js";
+import { authModel } from "../model/index.js";
 import { authUser, createUser, currentUser, forgotPassword, logoutUser, logUser, resetPassword, tokenRefresher, verifyEmail, } from "../repository/auth.repository.js";
 import { AppError } from "../utils/AppError.js";
+import mongoose from "mongoose";
 
 export async function getUser(userId:string){
   if(!userId || userId === ""){
@@ -17,19 +19,19 @@ export async function registerUser({
   password,
   verificationToken,
   verificationTokenExpires
-}: userDto) {
+}: userDto, session: mongoose.ClientSession) {
 
   if(name === "" || email === "" || password === "" ) {
     throw new AppError("Please fill out the spaces correctly", 400);
   }
-  
+
   return await createUser({
     name,
     email,
     password,
     verificationToken,
-    verificationTokenExpires  
-  });
+    verificationTokenExpires,
+  }, session);
 }
 
 
